@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>今晚看什么</title>
+<meta name="description" content="免费看华语新闻和电视剧。点一下频道，就会打开 YouTube。">
+<meta name="theme-color" content="#1B0D1C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="今晚看什么">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/noto-serif-sc@6.0.0/900.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@6.0.0/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@6.0.0/700.css">
+
+<script>
+/* ============================================================
+   在这里修改内容（只需要改这一段）
+
+   加一个频道：复制一行 { ... }，贴在下面，改名字、说明、照片和网址。
+   type 只能是 "新闻"、"电视剧" 或 "综艺"。
+   photo 是 images 文件夹里的照片；没有照片就写 ""。
+   ============================================================ */
+
+const CHANNELS = [
+  { type: "新闻",   name: "八度空间",   info: "每晚 8 点完整新闻",       photo: "images/news-kl.jpg",      url: "https://www.youtube.com/@8tvmandarinnews" },
+  { type: "新闻",   name: "新闻报报看", info: "Astro 本地圈，几分钟短片", photo: "images/news-paper.jpg",   url: "https://www.youtube.com/@astrobdq" },
+  { type: "电视剧", name: "爱奇艺",     info: "iQIYI",                  photo: "images/drama-hanfu.jpg",  url: "https://www.youtube.com/@iQIYIofficial" },
+  { type: "电视剧", name: "腾讯视频",   info: "WeTV",                   photo: "images/drama-river.jpg",  url: "https://www.youtube.com/@TencentVideoDrama" },
+  { type: "电视剧", name: "芒果TV",     info: "青春爱情剧",              photo: "images/drama-rain.jpg",   url: "https://www.youtube.com/@MangoTVDramaOfficial" },
+  { type: "电视剧", name: "优酷",       info: "Youku",                  photo: "images/drama-pagoda.jpg", url: "https://www.youtube.com/@youku-official" },
+  { type: "综艺",   name: "腾讯综艺",   info: "真人秀和综艺节目",        photo: "images/variety-mic.jpg",  url: "https://www.youtube.com/@TencentVideoShow" }
+];
+
+const APPS = [
+  { name: "sooka",    cost: "Paid",          info: "新闻报报看完整版，晚上 10:30 直播", url: "https://sooka.my/tab/Live-TV" },
+  { name: "iQIYI",    cost: "Free with ads", info: "电视剧，VIP 可看更多",             url: "https://www.iq.com/drama" },
+  { name: "WeTV",     cost: "Free with ads", info: "电视剧，VIP 可看更多",             url: "https://wetv.vip/" },
+  { name: "Youku",    cost: "Free with ads", info: "电视剧，VIP 可看更多",             url: "https://www.youku.tv/" },
+  { name: "RTMKlik",  cost: "Free",          info: "TV2 等 RTM 频道",                url: "https://rtmklik.rtm.gov.my/" },
+  { name: "8TV News", cost: "Free",          info: "八度空间新闻网",                  url: "https://www.8tvnews.my/" }
+];
+
+/* 新闻时间：马来西亚时间，24 小时制。days：0 = 星期日，1 = 星期一 … 6 = 星期六 */
+const NEWS = [
+  { start: "09:30", end: "09:45", name: "八度空间早晨新闻", where: "YouTube 免费看", days: [1,2,3,4,5],     url: "https://www.youtube.com/@8tvmandarinnews/streams" },
+  { start: "12:30", end: "13:00", name: "八度空间午间新闻", where: "YouTube 免费看", days: [0,1,2,3,4,5,6], url: "https://www.youtube.com/@8tvmandarinnews/streams" },
+  { start: "20:00", end: "21:00", name: "八度空间华语新闻", where: "YouTube 免费看", days: [0,1,2,3,4,5,6], url: "https://www.youtube.com/@8tvmandarinnews/streams" },
+  { start: "22:30", end: "23:00", name: "新闻报报看",       where: "sooka 付费看",   days: [0,1,2,3,4,5,6], url: "https://sooka.my/tab/Live-TV" }
+];
+/* ==================== 修改到这里为止 ==================== */
+
+/* 记住上次的声音选择。选过静音，或这次已经进场，就不再显示开场画面。 */
+const store = {
+  get(area, k) { try { return window[area].getItem(k); } catch (e) { return null; } },
+  set(area, k, v) { try { window[area].setItem(k, v); } catch (e) {} }
+};
+if (store.get("localStorage", "sound") !== "off" && !store.get("sessionStorage", "entered"))
+  document.documentElement.classList.add("closed");
+</script>
+
+<style>
+:root{
+  --bg:#1B0D1C; --raise:#2E1931; --line:#48294A;
+  --gold:#FFCF87; --hot:#FF6B7D; --text:#FFF4E2; --soft:#D3BACA; --ink:#2B1230;
+  --title:"Noto Serif SC","Songti SC","SimSun",serif;
+  --body:Figtree,"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{font:500 17px/1.5 var(--body);color:var(--text);background:var(--bg);overflow-x:hidden}
+.closed body{overflow:hidden}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+h1,h2,.show,.cap b{font-family:var(--title);font-weight:900}
+:focus-visible{outline:4px solid var(--gold);outline-offset:4px}
+
+/* ---------- 顶部 ---------- */
+.bar{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;
+  padding:calc(12px + env(safe-area-inset-top)) 18px 0;max-width:1280px;margin:auto}
+.bar h1{font-size:25px;text-shadow:0 2px 14px #000}
+.sound{width:52px;height:52px;border-radius:50%;background:#2E1931d9;color:var(--gold);display:grid;place-items:center;transition:transform .15s}
+.sound:active{transform:scale(.92)}
+.sound svg{width:27px;height:27px}
+.sound .off,.muted .sound .on{display:none}
+.muted .sound .off{display:block}
+.muted .sound{color:var(--soft)}
+
+/* ---------- 戏院银幕 ---------- */
+.hall{position:relative;max-width:520px;margin:0 auto;padding-top:calc(58px + env(safe-area-inset-top))}
+.photo{position:relative;aspect-ratio:752/900;overflow:hidden}
+.photo picture,.photo img{display:block;width:100%}
+.photo::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(var(--bg),#1B0D1C00 5%,#1B0D1C00 80%,var(--bg))}
+.screen{position:absolute;z-index:1;left:3%;top:6.2%;width:94.2%;height:64.1%;overflow:hidden;color:var(--ink);
+  display:grid;place-items:center;text-align:center;container-type:size}
+.leader{position:absolute;inset:0;width:100%;height:100%}
+.sweep{transform-origin:0 0;animation:sweep 2s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.now{position:relative;display:grid;justify-items:center}
+.when{font-size:18px;font-weight:700}
+.when em{font-style:normal;margin-left:10px}
+.clock{font:900 68px/1.16 var(--title);font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock i{font-style:normal;opacity:.5;position:relative;top:-.06em;margin:0 .02em}
+.show{font-size:27px;line-height:1.25}
+.where{font-size:16px;margin-top:2px}
+.go{margin-top:11px;min-height:56px;padding:0 36px;border-radius:28px;background:var(--ink);color:var(--gold);
+  font-weight:700;font-size:20px;display:grid;place-items:center;transition:transform .15s}
+.go:active{transform:scale(.95)}
+.live .when{color:#B3123A}
+.live .when::before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#D3164A;margin-right:8px;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+/* ---------- 新闻时间线 ---------- */
+.day{position:relative;height:60px;margin:-34px 26px 0;z-index:2}
+.day u{position:absolute;left:0;right:0;top:12px;height:3px;border-radius:2px;background:#6B4768}
+.day i{position:absolute;top:5px;width:3px;height:17px;margin-left:-1px;border-radius:2px;background:var(--soft)}
+.day span{position:absolute;top:28px;transform:translateX(-50%);font-size:16px;color:var(--soft);white-space:nowrap}
+.day .next{color:var(--gold);font-weight:700}
+.day i.next{background:var(--gold)}
+.day b{position:absolute;top:5px;width:17px;height:17px;margin-left:-8px;border-radius:50%;background:var(--hot);box-shadow:0 0 0 5px var(--bg)}
+.day .here{color:var(--hot)}
+
+@media (max-width:350px){.day span{font-size:14px}}
+
+/* ---------- 频道海报 ---------- */
+main{max-width:1280px;margin:auto;padding:0 14px calc(40px + env(safe-area-inset-bottom))}
+h2{font-size:28px;line-height:1.3;margin:30px 4px 12px}
+h2 small{font:500 17px var(--body);color:var(--soft);margin-left:10px}
+.row{display:grid;gap:12px;list-style:none}
+.tall{grid-template-columns:1fr 1fr}
+.card{position:relative;display:block;overflow:hidden;border-radius:10px;background:linear-gradient(160deg,#5B2A52,var(--raise));
+  aspect-ratio:16/10;transition:transform .18s,box-shadow .18s}
+.tall .card{aspect-ratio:3/4}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.4);
+  transition:filter 1s,transform .7s cubic-bezier(.2,.7,.2,1)}
+.lit img{filter:none}
+.card::after{content:"";position:absolute;inset:38% 0 0;background:linear-gradient(#1B0D1C00,#1B0D1Cd9 66%,#1B0D1Cf2)}
+.cap{position:absolute;z-index:1;left:16px;right:70px;bottom:13px;text-shadow:0 1px 8px #1B0D1C}
+.cap b{display:block;font-size:31px;line-height:1.2}
+.cap small{display:block;font-size:16px;line-height:1.35;color:#F6E2E4}
+.play{position:absolute;z-index:1;right:14px;bottom:16px;width:50px;height:50px;border-radius:50%;background:var(--gold);
+  display:grid;place-items:center;transition:transform .25s}
+.play svg{width:29px;fill:var(--ink)}
+.tall .cap{left:12px;right:54px}
+.tall .cap b{font-size:24px}
+.tall .play{width:42px;height:42px;right:9px;bottom:14px}
+.card:active{transform:scale(.97);box-shadow:0 0 0 4px var(--gold)}
+@media (hover:hover){
+  .card:hover img{transform:scale(1.06)}
+  .card:hover .play{transform:scale(1.14)}
+  .apps a:hover b{color:var(--gold)}
+}
+
+/* ---------- 其他 App ---------- */
+.apps{list-style:none;display:grid;column-gap:36px}
+.apps a{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;padding:14px 4px;min-height:76px;border-bottom:1px solid var(--line)}
+.apps b{font-size:20px;font-weight:700;transition:color .2s}
+.apps em{font-style:normal;font-size:15px;border:1px solid #7A587A;border-radius:20px;padding:2px 12px}
+.apps .paid{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:700}
+.apps small{grid-column:1/-1;font-size:16px;color:var(--soft)}
+.tip{margin:26px 4px 0;color:var(--soft);font-size:16px;max-width:44em}
+.tip p+p{margin-top:10px}
+.keys{display:none}
+@media (display-mode:standalone){.install{display:none}}
+
+/* ---------- 开场布幕 ---------- */
+.gate{display:none;position:fixed;inset:0;z-index:10;overflow:hidden}
+.closed .gate,.opening .gate{display:block}
+.half{position:absolute;top:0;bottom:0;width:50.2%;overflow:hidden;transition:transform 2.1s cubic-bezier(.7,0,.25,1)}
+.half::before{content:"";position:absolute;top:0;bottom:0;width:100vw;background:linear-gradient(#1B0D1C66,#1B0D1C00 30%,#1B0D1C00 70%,#1B0D1C99),url(images/curtain.jpg) 50% 100%/cover}
+.half.l{left:0;box-shadow:0 0 40px #000}.half.l::before{left:0}
+.half.r{right:0;box-shadow:0 0 40px #000}.half.r::before{right:0}
+.welcome{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:0 20px 10vh;background:radial-gradient(min(560px,95vw) 300px at 50% 45%,#1B0D1Cf0 25%,#1B0D1C00);transition:opacity .5s}
+.welcome h2{font-size:clamp(50px,15vw,84px);line-height:1.2;margin:0;text-shadow:0 3px 26px #000}
+.welcome p{font-size:19px;margin:8px 0 32px}
+.enter{min-height:72px;padding:0 52px;border-radius:36px;background:var(--gold);color:var(--ink);font-weight:700;font-size:24px;
+  box-shadow:0 0 0 0 #FFCF8799;animation:glow 2.6s infinite;transition:transform .15s}
+.enter:active{transform:scale(.95)}
+@keyframes glow{70%,100%{box-shadow:0 0 0 22px #FFCF8700}}
+.quiet{margin-top:12px;padding:14px 26px;font-size:18px;text-decoration:underline;text-underline-offset:5px}
+.opening .welcome{opacity:0;pointer-events:none}
+.opening .half.l{transform:translateX(-102%)}
+.opening .half.r{transform:translateX(102%)}
+.closed .photo{filter:brightness(.12)}
+.opening .photo{animation:lights 2.4s .5s both}
+@keyframes lights{0%{filter:brightness(.12)}45%{filter:brightness(.3)}52%{filter:brightness(1.25)}58%{filter:brightness(.6)}70%,100%{filter:none}}
+
+/* ---------- 平板和电脑 ---------- */
+@media (min-width:760px){
+  .bar{padding:18px 32px 0}
+  .bar h1{font-size:32px}
+  .hall{max-width:1500px;padding-top:0}
+  .photo{aspect-ratio:1350/640}
+  .photo::after{background:linear-gradient(90deg,var(--bg),#1B0D1C00 14%,#1B0D1C00 86%,var(--bg)),linear-gradient(#1B0D1C00 72%,var(--bg))}
+  .screen{left:21.5%;top:13%;width:52.5%;height:46.7%}
+  .when{font-size:clamp(14px,3cqw,23px)}
+  .clock{font-size:15.5cqw;line-height:1.12}
+  .show{font-size:clamp(20px,4.9cqw,38px)}
+  .where{display:none}
+  .go{min-height:48px;margin-top:1.4cqw;font-size:clamp(17px,2.6cqw,21px)}
+  .day{max-width:1000px;margin:-40px auto 0;width:calc(100% - 120px)}
+  main{padding-left:32px;padding-right:32px}
+  h2{font-size:34px;margin-top:38px}
+  .row{gap:18px}
+  .wide{grid-template-columns:1fr 1fr}
+  .tall{grid-template-columns:repeat(4,1fr)}
+  .wide li:only-child{grid-column:1/-1}
+  .wide li:only-child .card{aspect-ratio:3.2}
+  .wide li:only-child img{object-position:50% 34%}
+  .cap b{font-size:38px}
+  .tall .cap b{font-size:clamp(23px,2.5vw,32px)}
+  .apps{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1100px){.apps{grid-template-columns:repeat(3,1fr)}}
+@media (min-width:760px) and (hover:hover){.keys{display:block}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition-duration:.01s!important}
+}
+</style>
+</head>
+<body>
+
+<div id="page">
+  <header class="bar">
+    <h1>今晚看什么</h1>
+    <button class="sound" id="sound" type="button">
+      <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9q3 3 0 6M18.5 6.5q5.5 5.5 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </header>
+
+  <section class="hall" aria-label="下一场新闻">
+    <div class="photo">
+      <picture>
+        <source media="(min-width:760px)" srcset="images/cinema-wide.jpg">
+        <img src="images/cinema-tall.jpg" alt="">
+      </picture>
+      <div class="screen" id="screen">
+        <svg class="leader" viewBox="-200 -120 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <radialGradient id="g" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="100"><stop offset=".78" stop-color="#000"/><stop offset=".86" stop-color="#fff"/></radialGradient>
+            <mask id="m" maskUnits="userSpaceOnUse" x="-400" y="-300" width="800" height="600"><rect x="-400" y="-300" width="800" height="600" fill="url(#g)"/></mask>
+          </defs>
+          <path class="sweep" d="M0 0V-420A420 420 0 0 1 420 0z" fill="#fff" opacity=".2"/>
+          <g mask="url(#m)" fill="none" stroke="#2B1230" stroke-width="1.3" opacity=".26"><circle r="104"/><circle r="95"/><path d="M-400 0h800M0-300v600"/></g>
+        </svg>
+        <div class="now">
+          <p class="when" id="when"></p>
+          <p class="clock" id="clock" role="timer" aria-live="off"></p>
+          <p class="show" id="show"></p>
+          <p class="where" id="where"></p>
+          <a class="go" id="go" href="https://www.youtube.com/@8tvmandarinnews/streams">打开频道</a>
+        </div>
+      </div>
+    </div>
+    <div class="day" id="day" aria-hidden="true"></div>
+  </section>
+
+  <main>
+    <div id="rows"></div>
+    <noscript><p><a href="https://www.youtube.com/@8tvmandarinnews">请打开 JavaScript 查看所有频道，或点这里看八度空间华语新闻。</a></p></noscript>
+    <h2>其他 App 和网站</h2>
+    <ul class="apps" id="apps"></ul>
+    <div class="tip">
+      <p class="install">把这个网站放到手机主屏幕，就像 App 一样打开。<br>iPhone：点「分享」，再点「添加到主屏幕」。<br>Android：打开浏览器菜单，再点「添加到主屏幕」。</p>
+      <p class="keys" id="keys"></p>
+      <p>本站只提供官方频道的链接，与各频道没有关系。照片来自 Unsplash，只作示意。新闻时间为马来西亚时间。</p>
+    </div>
+  </main>
+</div>
+
+<div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="hello">
+  <div class="half l"></div><div class="half r"></div>
+  <div class="welcome">
+    <h2 id="hello">今晚看什么</h2>
+    <p>华语新闻和电视剧，免费看</p>
+    <button class="enter" id="enter" type="button">进入影院</button>
+    <button class="quiet" id="quiet" type="button">静音进入</button>
+  </div>
+</div>
+
+<audio id="music" src="music.mp3" loop preload="none"></audio>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id), root = document.documentElement;
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+
+  /* ---------- 音乐 ---------- */
+  const music = $("music"), VOLUME = 0.6;
+  let soundOn = store.get("localStorage", "sound") !== "off", inside = !root.classList.contains("closed"), fade = 0;
+  function showSound() {
+    root.classList.toggle("muted", !soundOn);
+    $("sound").setAttribute("aria-label", soundOn ? "关掉音乐" : "打开音乐");
+  }
+  function play() {
+    if (!soundOn || !inside || document.hidden) return;
+    clearInterval(fade);
+    if (music.paused) music.volume = 0;
+    music.play().then(() => {
+      fade = setInterval(() => {                       // 淡入，大约 2 秒
+        music.volume = Math.min(VOLUME, music.volume + 0.03);
+        if (music.volume >= VOLUME) clearInterval(fade);
+      }, 100);
+    }).catch(() => addEventListener("pointerup", play, { once: true }));   // 浏览器不让自动播放：等用户点一下
+  }
+  function pause() { clearInterval(fade); music.pause(); }
+  function setSound(on) {
+    soundOn = on;
+    store.set("localStorage", "sound", on ? "on" : "off");
+    showSound();
+    on ? play() : pause();
+  }
+  $("sound").addEventListener("click", () => setSound(!soundOn));
+  document.addEventListener("visibilitychange", () => document.hidden ? pause() : play());
+  addEventListener("pagehide", pause);
+  addEventListener("pageshow", e => { if (e.persisted) play(); });
+
+  /* ---------- 开场布幕 ---------- */
+  function enter(withSound) {
+    if (!root.classList.contains("closed")) return;
+    inside = true;
+    store.set("sessionStorage", "entered", "1");
+    root.classList.replace("closed", "opening");
+    $("page").inert = false;
+    setSound(withSound);
+    lightUp();
+    setTimeout(() => root.classList.remove("opening"), 3000);
+  }
+  $("enter").addEventListener("click", () => enter(true));
+  $("quiet").addEventListener("click", () => enter(false));
+
+  /* ---------- 链接：电脑开新分页；手机用普通链接，让 YouTube App 接手 ---------- */
+  const newTab = matchMedia("(hover:hover) and (pointer:fine)").matches;
+  function link(a, url) { a.href = url; a.rel = "noopener"; if (newTab) a.target = "_blank"; }
+  document.addEventListener("click", e => {
+    if (e.target.closest("a")) {
+      pause();
+      // 如果页面其实没有离开，3 秒后继续播放
+      setTimeout(() => { if (!document.hidden && document.hasFocus()) play(); }, 3000);
+    }
+  });
+  addEventListener("focus", () => { if (music.paused) play(); });
+
+  /* ---------- 频道海报 ---------- */
+  const TYPES = [["新闻", "News", "wide"], ["电视剧", "Drama", "tall"], ["综艺", "Variety", "wide"]];
+  const cards = [];
+  TYPES.forEach(([type, en, shape]) => {
+    const list = CHANNELS.filter(c => c.type === type);
+    if (!list.length) return;
+    const h = el("h2", "", type), s = el("small", "", en), ul = el("ul", "row " + shape);
+    s.lang = "en"; h.append(s);
+    list.forEach(c => {
+      const li = el("li"), a = el("a", "card"), cap = el("span", "cap");
+      link(a, c.url);
+      if (c.photo) { const img = el("img"); img.src = c.photo; img.alt = ""; img.decoding = "async"; a.append(img); }
+      cap.append(el("b", "", c.name), el("small", "", c.info));
+      a.append(cap);
+      a.insertAdjacentHTML("beforeend", '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></span>');
+      li.append(a); ul.append(li); cards.push(a);
+    });
+    $("rows").append(h, ul);
+  });
+  // 进场效果：海报进入画面时，灯光慢慢亮起
+  function lightUp() {
+    if (!("IntersectionObserver" in window)) return cards.forEach(c => c.classList.add("lit"));
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add("lit"); io.unobserve(e.target); }
+    }), { threshold: 0.2 });
+    cards.forEach(c => io.observe(c));
+  }
+
+  /* ---------- 键盘 1–9 直接开频道 ---------- */
+  const max = Math.min(cards.length, 9);
+  $("keys").textContent = "用电脑时，按键盘 1 到 " + max + " 可以直接打开频道。";
+  addEventListener("keydown", e => {
+    if (!inside || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= max) cards[n - 1].click();
+  });
+
+  /* ---------- 其他 App ---------- */
+  APPS.forEach(p => {
+    const li = el("li"), a = el("a");
+    link(a, p.url);
+    a.append(el("b", "", p.name), el("em", p.cost === "Paid" ? "paid" : "", p.cost), el("small", "", p.info));
+    li.append(a); $("apps").append(li);
+  });
+
+  /* ---------- 下一场新闻和倒计时（永远用马来西亚时间 UTC+8） ---------- */
+  const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+  const twelve = t => { const m = mins(t), h = Math.floor(m / 60); return (h % 12 || 12) + ":" + String(m % 60).padStart(2, "0"); };
+  const two = n => String(n).padStart(2, "0");
+  const WEEK = "日一二三四五六";
+  function label(t, d, weekday) {
+    const h = mins(t) / 60, part = h < 12 ? 0 : h < 18 ? 1 : 2;
+    const day = d === 0 ? ["今早", "今天中午", "今晚"] : d === 1 ? ["明早", "明天中午", "明晚"]
+      : ["早上", "中午", "晚上"].map(x => "星期" + WEEK[weekday] + x);
+    return day[part] + " " + twelve(t);
+  }
+  const FROM = 7 * 60, TO = 24 * 60;
+  const pos = m => Math.max(0, Math.min(100, (m - FROM) / (TO - FROM) * 100));
+  let lastMinute = -1, lastShow = "";
+
+  function tick() {
+    const kl = new Date(Date.now() + 8 * 3600e3), day = kl.getUTCDay();
+    const minute = kl.getUTCHours() * 60 + kl.getUTCMinutes(), sec = minute * 60 + kl.getUTCSeconds();
+    let pick = null;
+    for (let d = 0; d < 8 && !pick; d++) {
+      const s = NEWS.filter(n => n.days.includes((day + d) % 7) && (d > 0 || mins(n.end) > minute))
+                    .sort((a, b) => mins(a.start) - mins(b.start))[0];
+      if (s) pick = { s, d, left: d * 86400 + mins(s.start) * 60 - sec };
+    }
+    if (!pick) return;
+    const { s, d, left } = pick, live = left <= 0, key = s.start + d + live;
+
+    if (live) { if (lastShow !== key) $("clock").textContent = "直播中"; }
+    else {
+      const t = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map(two);
+      $("clock").innerHTML = t.join("<i>:</i>");
+    }
+    if (lastShow !== key) {
+      lastShow = key;
+      $("screen").classList.toggle("live", live);
+      $("when").textContent = live ? "正在播出" : "下一场新闻";
+      if (!live) $("when").append(el("em", "", label(s.start, d, (day + d) % 7)));
+      $("show").textContent = s.name;
+      $("where").textContent = s.where;
+      $("go").textContent = live ? "现在去看" : "打开频道";
+      link($("go"), s.url);
+      lastMinute = -1;
+    }
+    if (lastMinute !== minute) {
+      lastMinute = minute;
+      const line = $("day"); line.textContent = ""; line.append(el("u"));
+      let crowded = pos(minute) < 4 || pos(minute) > 96;
+      NEWS.filter(n => n.days.includes(day)).forEach(n => {
+        const on = d === 0 && n === s ? "next" : "", p = pos(mins(n.start));
+        const i = el("i", on), t = el("span", on, twelve(n.start));
+        i.style.left = t.style.left = p + "%";
+        line.append(i, t);
+        if (Math.abs(p - pos(minute)) < 13) crowded = true;
+      });
+      const dot = el("b"); dot.style.left = pos(minute) + "%"; line.append(dot);
+      if (!crowded) { const h = el("span", "here", "现在"); h.style.left = pos(minute) + "%"; line.append(h); }
+    }
+  }
+
+  tick(); setInterval(tick, 1000);
+  showSound();
+  if (inside) { lightUp(); play(); }
+  else { $("page").inert = true; $("enter").focus({ preventScroll: true }); }
+})();
+</script>
+</body>
+</html>
